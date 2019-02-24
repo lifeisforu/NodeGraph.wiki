@@ -19,7 +19,33 @@ NodeGraph 는 MVVM( Model-View-ViewModel ) 패턴을 지원합니다.
 
 만약 특별한 ViewModel 이나 View 가 필요하지 않다면 새로운 클래스를 생성해서 애트리뷰트를 지정하는 것만으로 기본 외형 및 동작을 지정할 수 있습니다.
 
-## Node Creation
+## FlowChartView 생성
+
+FlowChartView 를 생성하는 것은 NodeGraph.dll 어셈블리를 프로젝트 참조에 포함시키는 것으로부터 시작됩니다.
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/NodeGraph_Reference.png)
+
+다음으로 이를 추가하고자 하는 Visual 요소의 XAML 에서 네임스페이스를 추가해 줍니다. 위에서 봐서 알겠지만, Model, View, ViewModel 이라는 네임스페이스를 가지고 있기 때문에 그 중에 View 를 추가해 주시면 됩니다. 저의 경우에는 "ngv" 라는 이름으로 추가했습니다. 그리고 나서 FlowChartView 를 추가합니다.
+
+> <Window x:Class="NodeGraphSamples.MainWindow"
+>         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+>         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+>         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+>         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+>         xmlns:local="clr-namespace:NodeGraphSamples"
+> 	xmlns:ngv="clr-namespace:NodeGraph.View;assembly=NodeGraph"
+>         mc:Ignorable="d"
+>         Title="MainWindow" Height="450" Width="800">
+>     <Grid>
+> 		<ngv:FlowChartView DataContext="{Binding Path=FlowChartViewModel, RelativeSource={RelativeSource AncestorType={x:Type local:MainWindow}}}"/>
+> 	</Grid>
+> </Window>
+
+
+
+
+
+
 
 
 
