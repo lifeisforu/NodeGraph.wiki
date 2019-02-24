@@ -70,7 +70,7 @@ private void MainWindow_Loaded( object sender, RoutedEventArgs e )
 	FlowChartViewModel = flowChart.ViewModel;
 
 	[ ... ]
-}<code></pre>
+}</code></pre>
 
 FlowChart 인스턴스를 생성하면 FlowChartViewModel 은 자동으로 생성되며 그것을 바인딩하면 됩니다.
 
