@@ -27,26 +27,522 @@ FlowChartView 를 생성하는 것은 NodeGraph.dll 어셈블리를 프로젝트
 
 다음으로 이를 추가하고자 하는 Visual 요소의 XAML 에서 네임스페이스를 추가해 줍니다. 위에서 봐서 알겠지만, Model, View, ViewModel 이라는 네임스페이스를 가지고 있기 때문에 그 중에 View 를 추가해 주시면 됩니다. 저의 경우에는 "ngv" 라는 이름으로 추가했습니다. 그리고 나서 FlowChartView 를 추가합니다.
 
-> <Window x:Class="NodeGraphSamples.MainWindow"
->         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
->         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
->         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
->         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
->         xmlns:local="clr-namespace:NodeGraphSamples"
-> 	xmlns:ngv="clr-namespace:NodeGraph.View;assembly=NodeGraph"
->         mc:Ignorable="d"
->         Title="MainWindow" Height="450" Width="800">
->     <Grid>
-> 		<ngv:FlowChartView DataContext="{Binding Path=FlowChartViewModel, RelativeSource={RelativeSource AncestorType={x:Type local:MainWindow}}}"/>
-> 	</Grid>
-> </Window>
+<pre>
+"NodeGraphSamples/MainWindow.xaml"
+
+<code>&lt;Window x:Class="NodeGraphSamples.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:NodeGraphSamples"
+	xmlns:ngv="clr-namespace:NodeGraph.View;assembly=NodeGraph"
+        mc:Ignorable="d"
+        Title="MainWindow" Height="450" Width="800"&gt;
+    &lt;Grid&gt;
+	&lt;ngv:FlowChartView DataContext="{Binding Path=FlowChartViewModel, 
+                              RelativeSource={RelativeSource AncestorType={x:Type local:MainWindow}}}"/&gt;
+    &lt;/Grid&gt;
+&lt;/Window&gt;</code></pre>
+
+## FlowChart 생성 및 바인딩
+
+NodeGrpah 의 모든 모델 인스턴스들은 NodeGraphManager 를 통해서만 생성될 수 있습니다.
+
+<pre>
+"NodeGraphSamples/MainWindow.xaml.cs"
+
+<code>public NodeGraph.ViewModel.FlowChartViewModel FlowChartViewModel
+{
+	get { return ( NodeGraph.ViewModel.FlowChartViewModel )GetValue( FlowChartViewModelProperty ); }
+	set { SetValue( FlowChartViewModelProperty, value ); }
+}
+public static readonly DependencyProperty FlowChartViewModelProperty =
+	DependencyProperty.Register( "FlowChartViewModel", typeof( NodeGraph.ViewModel.FlowChartViewModel ), 
+	typeof( MainWindow ), new PropertyMetadata( null ) );
+
+[ ... ]
+
+private void MainWindow_Loaded( object sender, RoutedEventArgs e )
+{
+	NodeGraph.Model.FlowChart flowChart = NodeGraph.NodeGraphManager.CreateFlowChart( 
+		false, Guid.NewGuid(), typeof( NodeGraph.Model.FlowChart ) );
+	FlowChartViewModel = flowChart.ViewModel;
+
+	[ ... ]
+}<code></pre>
+
+FlowChart 인스턴스를 생성하면 FlowChartViewModel 은 자동으로 생성되며 그것을 바인딩하면 됩니다.
+
+NodeGraphManager.CreateFlowChart() 는 다음과 같이 정의되어 있습니다.
+
+<pre>
+"NodeGraph/NodeGraphManager.cs"
+
+<code>/// &lt;summary&gt;
+/// Create FlowChart with FlowChartViewModel.
+/// &lt;/summary&gt;
+/// &lt;param name="isDeserializing"&gt;Is in deserializing routine? 
+/// If it is true, OnCreate() callback will not be called, otherwise OnPostLoad will be called.&lt;/param&gt;
+/// &lt;param name="guid"&gt;Guid of this FlowChart.&lt;/param&gt;
+/// &lt;param name="flowChartModelType"&gt;Type of FlowChart to be created.&lt;/param&gt;
+/// &lt;returns&gt;Created FlowChart instance&lt;/returns&gt;
+public static FlowChart CreateFlowChart( bool isDeserializing, Guid guid, Type flowChartModelType )</code></pre>
+
+나머지 인자에 대해서는 나중에 설명하도록 하고, 세 번째 인자에 대해서 살펴 보도록 하겠습니다. 세 번째 인자는 FlowChart 의 타입을 지정합니다. 이것을 지정하는 것이 중요한 이유는 그 타입에 지정된 애트리뷰트로부터 ViewModel 을 획득하기 때문입니다.
+
+예를 들어 기본 FlowChart 클래스는 다음과 같이 정의되어 있습니다.
+
+<pre>
+"NodeGraph/Model/FlowChart.cs"
+
+<code>[FlowChart()]
+public class FlowChart : ModelBase
+{
+    [ ... ]
+}
+</code></pre>
+
+FlowChartAttribute 클래스는 다음과 같습니다.
+
+<pre>
+"NodeGraph/Model/FlowChartAttribute.cs"
+
+<code>
+[AttributeUsage( AttributeTargets.Class )]
+public class FlowChartAttribute : Attribute
+{
+	public Type ViewModelType = typeof( FlowChartViewModel );
+
+	public FlowChartAttribute()
+	{
+		if( !typeof( FlowChartViewModel ).IsAssignableFrom( ViewModelType ) )
+			throw new ArgumentException( "ViewModelType of FlowChartAttribute must be subclass of FlowChartViewModel" );
+	}
+}</code></pre>
+
+원한다면 ViewModelType 을 재정의할 수 있죠. CreateFlowChart() 는 애트리뷰트에서 ViewModel 을 가져다 쓰게 됩니다.
+
+여기까지 하면 비어 있는 FlowChartView 가 생성됩니다.
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/FlowChart_Empty.png)
+
+## 노드 생성
+
+이제 실제로 노드를 생성해야 하는데요, 현재까지는 노드를 생성할 수 있는 UI 가 없기 때문에 ContextMenu 를 통해서 생성해 보도록 하겠습니다.
+
+먼저 ContextMenu 를 MainWindow 에 추가해 줍니다.
+
+<pre>
+"NodeGraphSamples/MainWindow.xaml.cs"
+
+<code>private void MainWindow_Loaded( object sender, RoutedEventArgs e )
+{
+	[ ... ]
+
+	ContextMenu = new ContextMenu();
+	ContextMenuOpening += MainWindow_ContextMenuOpening;
+
+	[ ... ]
+}</code></pre>
+
+그리고 나서 ContextMenuOpening 이벤트가 발생하면 아이템을 추가해 줍니다.
+
+<pre>
+"NodeGraphSamples/MainWindow.xaml.cs"
+
+<code>List&lt;Type&gt; _NodeTypes = new List&lt;Type&gt;()
+{
+	typeof( Model.AutoOutputFlow ),
+	typeof( Model.AutoInOutFlow ),
+	typeof( Model.DynamicOutputFlow ),
+	typeof( Model.AutoNodeProperty ),
+	typeof( Model.DynamicNodeProperty ),
+};
+
+private Point _ContextMenuLocation;
+
+private void MainWindow_ContextMenuOpening( object sender, ContextMenuEventArgs e )
+{
+	FlowChartView flowChartView = FlowChartViewModel.View;
+	_ContextMenuLocation = Mouse.GetPosition( flowChartView );
+
+	ContextMenu.Items.Clear();
+
+	foreach( var nodeType in _NodeTypes )
+	{
+		MenuItem menuItem = new MenuItem();
+
+		var NodeAttrs = nodeType.GetCustomAttributes( typeof( NodeAttribute ), false ) as NodeAttribute[];
+		if( 1 != NodeAttrs.Length )
+			throw new ArgumentException( string.Format( "{0} must have NodeAttribute", nodeType.Name ) );
+
+		menuItem.Header = "Create " + NodeAttrs[ 0 ].Header;
+		menuItem.CommandParameter = nodeType;
+		menuItem.Click += FlowChartViewModel_ContextMenuItem_Click;
+		ContextMenu.Items.Add( menuItem );
+
+	}
+}
+</code></pre>
+
+위의 코드 조각에서 _NodeTypes 에 들어 간 타입들은 제가 미리 만들어 놓은 노드들입니다. 코드의 동작은 단순합니다. _NodeTypes 를 돌면서 각 타입으로부터 NodeAttribute 애트리뷰트를 획득합니다. 노드 애트리뷰트에는 노드의 외형 정보들이 들어 있는데, 그 중에서 Header 문자를 가지고 와서 메뉴아이템의 Header 내용으로 채웁니다. 그리고 CommandParameter 로 노드의 타입을 넘기죠. 나중에 클릭하면 그 타입의 노드를 생성하기 위함입니다. _ContextMenuLocation 은 노드의 생성 위치를 저장합니다.
+
+그러면 마우스 오른쪽을 클릭했을 때 다음과 같이 ContextMenu 가 뜨는 것을 확인할 수 있습니다.
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/FlowChart_ContextMenu_Open.png)
+
+"Create AutoOutputFlow" 아이템을 클릭하면 발생하는 일에 대해서 알아 보도록 하겠습니다.
+
+<pre>
+"NodeGraphSamples/MainWindow.xaml.cs"
+
+<code>protected virtual void FlowChartViewModel_ContextMenuItem_Click( object sender, RoutedEventArgs e )
+{
+	MenuItem menuItem = sender as MenuItem;
+	Type nodeType = menuItem.CommandParameter as Type;
+
+	NodeGraph.View.FlowChartView flowChartView = FlowChartViewModel.View;
+
+	Point nodePos = flowChartView.ZoomAndPan.MatrixInv.Transform(
+		new Point( _ContextMenuLocation.X, _ContextMenuLocation.Y ) );
+
+	Node node = NodeGraphManager.CreateNode(
+		false, Guid.NewGuid(), FlowChartViewModel.Model, nodeType, nodePos.X, nodePos.Y, 0 );
+}</code></pre>
+
+앞에서 언급했듯이 모든 Model 인스턴스들은 NodeGraphManager 를 통해서 생성됩니다. 여기에서는 NodeGraphManager.CreateNode() 메서드를 호출합니다.
+
+이 메서드의 정의는 다음과 같습니다.
+
+<pre>
+"NodeGraph/NodeGraphManager.cs"
+
+<code>
+/// &lt;summary&gt;
+/// Create Node with NodeViewModel.
+/// &lt;/summary&gt;
+/// &lt;param name="isDeserializing"&gt;Is in deserializing routine? 
+/// If it is true, OnCreate() callback will not be called, otherwise OnPostLoad will be called.
+/// If it is true, Node's attribute will not be evaluated. That means flows and properties will not be created automatically by attributes.
+/// All flows and properties will be created during deserialization process.&lt;/param&gt;
+/// &lt;param name="guid"&gt;Guid for this Node.&lt;/param&gt;
+/// &lt;param name="flowChart"&gt;Owner FlowChart.&lt;/param&gt;
+/// &lt;param name="nodeType"&gt;Type of this node.&lt;/param&gt;
+/// &lt;param name="x"&gt;Location along X axis( Canvas.Left ).&lt;/param&gt;
+/// &lt;param name="y"&gt;Location along Y axis( Canvas.Top )&lt;/param&gt;
+/// &lt;param name="ZIndex"&gt;Z index( Canvas.ZIndex ).&lt;/param&gt;
+/// &lt;param name="nodeViewModelTypeOverride"&gt;NodeViewModel to override.&lt;/param&gt;
+/// &lt;param name="flowPortViewModelTypeOverride"&gt;FlowPortViewModel to override.&lt;/param&gt;
+/// &lt;param name="propertyPortViewModelTypeOverride"&gt;PropertyPortViewmodel to override.&lt;/param&gt;
+/// &lt;returns&gt;Created node instance.&lt;/returns&gt;
+public static Node CreateNode( bool isDeserializing, Guid guid, FlowChart flowChart, 
+    Type nodeType, double x, double y, int ZIndex,
+    Type nodeViewModelTypeOverride = null, Type flowPortViewModelTypeOverride = null, 
+    Type propertyPortViewModelTypeOverride = null )</code></pre>
+
+여기에서는 Node 의 타입과 함께 XXXOverride 라는 타입들도 받고 있는데요, Node 의 경우에는 ViewModel 만을 갱신하는 경우가 많이 있을 것이라고 예상했기 때문에 추가적으로 타입들을 받고 있습니다. 이것의 예에 대해서는 나중에 설명하도록 하겠습니다.
+
+위에서 노드의 위치를 결정하기 위해서 MatrixInv 를 사용하는 것을 보실 수 있습니다. 마우스 위치가 ViewSpace 에서의 위치이기 때문입니다. 이러한 코드는 좀 난잡한데요, 나중에 NodeGraphManager.CreateNodeViewSpace() 와 같은 메서드를 추가할 계획입니다.
+
+어쨌든 "Create AutoOutputFlow" 를 클릭하면 AutoOutputFlow 라는 이름을 노드 클래스의 인스턴스를 생성한다는 것을 알 수 있습니다. 
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/FlowChart_ContextMenu_Click.png)
+
+그 클래스는 어떻게 구현되어 있는지 살펴 보죠.
+
+<pre>
+"NodeGraphSample/Model/AutoOutputFlow"
+
+<code>[Node( "AutoOutputFlow", HeaderBackgroundColor = "Maroon", HeaderFontColor = "White" )]
+[NodeFlowPort( "Output", "", false )]
+public class AutoOutputFlow : Node
+{
+	#region Constructor
+
+	/// <summary>
+	/// Never call this constructor directly. Use Node.Create() method.
+	/// </summary>
+	public AutoOutputFlow( Guid guid, FlowChart flowChart, bool allowCircular ) : 
+		base( guid, flowChart, allowCircular )
+	{
+		
+	}
+
+	#endregion // Constructor
+}</code></pre>
+
+엄청나게 단순합니다!!! 애트리뷰트 두 개와 생성자 하나로 구성되어 있습니다. 사용자가 해야 할 일은 클래스를 정의하는 것 뿐입니다.
+
+NodeAttribute 애트리뷰트에서는 헤더, 배경 색상, 폰트 색상등을 설정할 수 있으며, ViewModel 을 지정할 수도 있습니다.
+
+<pre>
+"NodeGraph/Model/NodeAttribute"
+
+<code>[AttributeUsage( AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum )]
+public class NodeAttribute : Attribute
+{
+	public Type ViewModelType = typeof( NodeViewModel );
+	public string Header;
+	public string HeaderBackgroundColor = "Black";
+	public string HeaderFontColor = "White";
+	public bool AllowCircularConnection = false;
+
+	public NodeAttribute( string header )
+	{
+		Header = header;
+		if( !typeof( NodeViewModel ).IsAssignableFrom( ViewModelType ) )
+			throw new ArgumentException( "ViewModelType of NodeAttribute must be subclass of NodeViewModel" );
+	}
+}
+</code></pre>
+
+## FlowPort 생성
+
+AutoOutputFlow 노드에는 Output FlowPort 가 하나 있습니다. 이는 NodeFlowPortAttribute 애트리뷰트를 추가하면 자동으로 추가됩니다. 이는 다음과 같습니다.
+
+<pre>
+"NodeGraph/Model/NodeFlowPortAttribute.cs"
+
+<code>[AttributeUsage( AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum, AllowMultiple = true ) ]
+public class NodeFlowPortAttribute : NodePortAttribute
+{
+	public Type ViewModelType = typeof( NodeFlowPortViewModel );
+
+	public NodeFlowPortAttribute( string name, string displayName, bool isInput ) : base( displayName, isInput )
+	{
+		Name = name;
+		AllowMultipleInput = true;
+		AllowMultipleOutput = false;
+
+		if( !typeof( NodeFlowPortViewModel ).IsAssignableFrom( ViewModelType ) )
+			throw new ArgumentException( "ViewModelType of NodeFlowPortAttribute must be subclass of NodeFlowPortViewModel" );
+	}
+}</code></pre>
+
+NodeFlowPortAttribute 는 NodePortAttribute 를 상속하고 있는데요, 이는 포트의 공통적인 외형 및 동작을 기술합니다.
+
+<pre>
+"NodeGraph/Model/NodePortAttribute.cs"
+
+<code>[AttributeUsage( AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum )]
+public class NodePortAttribute : Attribute
+{
+	public string Name = string.Empty;
+	public string DisplayName = string.Empty;
+	public bool IsInput = false;
+	public bool AllowMultipleInput = false;
+	public bool AllowMultipleOutput = false;
+
+	public NodePortAttribute( string displayName, bool isInput )
+	{
+		DisplayName = displayName;
+		IsInput = isInput;
+	}
+}</code></pre>
+
+## PropertyPort 생성
+
+이제 PropertyPort 를 가진 노드도 하나 생성해 보도록 하겠습니다. "Create AutoNodeProperty" 를 클릭하면 다음과 같은 노드가 생성됩니다.
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/AutoNodeProperty.png)
+
+아마도 예상하고 계시겠지만, 이 역시 단순하게 애트리뷰트를 추가함으로써 이루어집니다.
+
+<pre>
+"NodeGraphSamples/Model/AutoNodeProperty.cs"
+
+<code>[Node( "AutoNodeProperty", HeaderBackgroundColor = "DarkBlue", HeaderFontColor = "White" )]
+[NodeFlowPort( "Input", "", true )]
+[NodeFlowPort( "Output", "", false )]
+public class AutoNodeProperty : Node
+{
+	#region Input Properties
+
+	[NodePropertyPort( "Input 0", typeof( double ), true, DefaultValue = 0.0 )]
+	public double InputValue0;
+
+	[NodePropertyPort( "Input 1", typeof( double ), true, DefaultValue = 0.0 )]
+	public double InputValue1;
+
+	#endregion // Input Properteis
+
+	#region Output Properties
+
+	[NodePropertyPort( "Output 0", typeof( double ), false, DefaultValue = 0.0 )]
+	public object OutputValue0;
+
+	[NodePropertyPort( "Output 1", typeof( double ), false, DefaultValue = 0.0 )]
+	public object OutputValue1;
+
+	[NodePropertyPort( "Output 2", typeof( double ), false, DefaultValue = 0.0 )]
+	public object OutputValue2;
+
+	#endregion // Output Properties
+
+	#region Constructor
+
+	/// <summary>
+	/// Never call this constructor directly. Use Node.Create() method.
+	/// </summary>
+	public AutoNodeProperty( Guid guid, FlowChart flowChart, bool allowCircularConnection ) : base( guid, flowChart, allowCircularConnection )
+	{
+
+	}
+
+	#endregion // Constructor
+}</code></pre>
+
+NodePropertyPortAttribute 는 NodePortAttribute 를 상속하며, 다음과 같이 정의되어 있습니다.
+
+<pre>
+"NodeGraphSamples/Model/NodePropertyPortAttribute.cs"
+
+<code>[AttributeUsage( AttributeTargets.Field | AttributeTargets.Property )]
+public class NodePropertyPortAttribute : NodePortAttribute
+{
+	public Type Type;
+	public Type ViewModelType = typeof( NodePropertyPortViewModel );
+	public object DefaultValue;
+
+	public NodePropertyPortAttribute( string displayName, Type type, bool isInput ) : base( displayName, isInput )
+	{
+		Type = type;
+		IsInput = isInput;
+		AllowMultipleInput = false;
+		AllowMultipleOutput = true;
+
+		if( !typeof( NodePropertyPortViewModel ).IsAssignableFrom( ViewModelType ) )
+			throw new ArgumentException( "ViewModelType of NodePropertyAttribute must be subclass of NodePropertyPortViewModel" );
+	}
+}</code></pre>
+
+## 동적 Flow Port 생성
+
+위에서는 애트리뷰트를 통해 정적으로 FlowPort 를 생성하는 것에 대해 소개했지만, 동적으로 FlowPort 를 생성할 수도 있습니다. "Create DynmaicOutputFlow" 를 클릭하면 다음과 같은 노드가 생성됩니다.
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/DynmaicOutputFlow.png)
+
+애트리뷰트를 통해 정적으로 2 개의 FlowPort 를 생성했고, 1 개의 포트( DynamicMulipleOutput )는 포트는 동적으로 생성했습니다.
+
+<pre>
+"NodeGraphSamples/Model/DynamicOutputFlow.cs"
+
+<code>[Node( "DynamicOutputFlow", HeaderBackgroundColor = "Maroon", HeaderFontColor = "White" )]
+[NodeFlowPort( "Input", "AutoInput", true )]
+[NodeFlowPort( "Output", "AutoOutput", false )]
+public class DynamicOutputFlow : Node
+{
+	[ ... ]
+	
+	#region Overrides Node
+
+	public override void OnCreate()
+	{
+		base.OnCreate();
+
+		NodeGraphManager.CreateNodeFlowPort( false, Guid.NewGuid(), this, "Output2", "DynamicMultipleOutput", false, false, true );
+	}
+
+	#endregion // Overrides Node.
+}</code></pre>
+
+OnCreate() 에서 NodeGraphManager.CreateNodeFlowPort() 를 호출해 포트를 생성하는 것을 보실 수 있습니다. 대부분의 파라미터는 애트리뷰트의 멤버 필드들과 동일합니다.
+
+<pre>
+"NodeGraph/NodeGraphManager.cs"
+
+<code>/// &lt;summary&gt;
+/// Create NodeFlowPort with NodeFlwoPortViewModel.
+/// &lt;/summary&gt;
+/// &lt;param name="isDeserializing"&gt;Is in deserializing routine? 
+/// If it is true, OnCreate() callback will not be called, otherwise OnPostLoad will be called.&lt;/param&gt;
+/// &lt;param name="guid"&gt;Guid for this port.&lt;/param&gt;
+/// &lt;param name="node"&gt;Owner of this port.&lt;/param&gt;
+/// &lt;param name="name"&gt;Name of port.&lt;/param&gt;
+/// &lt;param name="displayName"&gt;Display name of port.&lt;/param&gt;
+/// &lt;param name="isInput"&gt;Is input port?&lt;/param&gt;
+/// &lt;param name="allowMultipleInput"&gt;Multiple inputs are allowed for this port?&lt;/param&gt;
+/// &lt;param name="allowMultipleOutput"&gt;Multiple outputs are allowed for this port?&lt;/param&gt;
+/// &lt;param name="portViewModelTypeOverride"&gt;ViewModelType to override.&lt;/param&gt;
+/// &lt;returns&gt;Created NodeFlwoPort instance.&lt;/returns&gt;
+public static NodeFlowPort CreateNodeFlowPort( bool isDeserializing, Guid guid, Node node, string name, 
+    string displayName, bool isInput, bool allowMultipleInput, bool allowMultipleOutput, 
+    Type portViewModelTypeOverride = null )</code></pre>
+
+## 동적 PropertyPort 생성
+
+PropertyPort 역시 동적으로 생성하는 것이 가능합니다. "Create DynamicNodeProperty" 를 클릭하면 다음과 같은 노드가 생성됩니다.
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/DynmaicNodeProperty.png)
+
+1 개의 동적 input PropertyNode 와 1 개의 동적 output PropertyNode 가 생성되어 있습니다.
+
+<pre>
+"NodeGraphSamples/Model/DynamicNodeProperty.cs"
+
+<code>public struct MyStruct
+{
+	public bool Bool;
+	public int Int32;
+	public double Double;
+};
+
+[Node( "DynamicNodeProperty", HeaderBackgroundColor = "DarkBlue", HeaderFontColor = "White" )]
+[NodeFlowPort( "Input", "", true )]
+[NodeFlowPort( "Output", "", false )]
+public class DynamicNodeProperty : Node
+{
+	[ ... ]
+
+	#region Overrides Node
+
+	public override void OnCreate()
+	{
+		base.OnCreate();
+
+		NodeGraphManager.CreateNodePropertyPort(
+			false, Guid.NewGuid(), this, "Input1", "Dynamic Input 1", true, false, false, 
+			typeof( double ), 0.0 );
+
+		NodeGraphManager.CreateNodePropertyPort(
+			false, Guid.NewGuid(), this, "Output2", "Dynamic Output 2", false, false, true, 
+			typeof( MyStruct ), new MyStruct() );
+	}
+
+	#endregion // Overrides Node
+}</code></pre>
+
+NodeGraphManager.CreateNodePropertyPort() 를 통해서 노드를 생성하는 것을 확인할 수 있습니다.
+
+<pre>
+"NodeGraph/NodeGraphManager.cs"
+
+<code>/// &lt;summary&gt;
+/// Create PropertyPort with PropertyPortViewModel.
+/// &lt;/summary&gt;
+/// &lt;param name="isDeserializing"&gt;Is in deserializing routine? 
+/// If it is true, OnCreate() callback will not be called, otherwise OnPostLoad will be called.&lt;/param&gt;
+/// &lt;param name="guid"&gt;Guid for this port.&lt;/param&gt;
+/// &lt;param name="node"&gt;Owner of this port.&lt;/param&gt;
+/// &lt;param name="name"&gt;Name of port.&lt;/param&gt;
+/// &lt;param name="displayName"&gt;Display name of port.&lt;/param&gt;
+/// &lt;param name="isInput"&gt;Is input port?&lt;/param&gt;
+/// &lt;param name="allowMultipleInput"&gt;Multiple inputs are allowed for this port?&lt;/param&gt;
+/// &lt;param name="allowMultipleOutput"&gt;Multiple outputs are allowed for this port?&lt;/param&gt;
+/// &lt;param name="valueType"&gt;Type of property value.&lt;/param&gt;
+/// &lt;param name="defaultValue"&gt;Default property value.&lt;/param&gt;
+// &lt;param name="portViewModelTypeOverride"&gt;ViewModelType to override.&lt;/param&gt;
+/// &lt;returns&gt;Created NodePropertyPort instance.&lt;/returns&gt;
+public static NodePropertyPort CreateNodePropertyPort( bool isDeserializing, Guid guid, Node node, string name, 
+    string displayName, bool isInput, bool allowMultipleInput, bool allowMultipleOutput, 
+    Type valueType, object defaultValue, Type portViewModelTypeOverride = null )</code></pre>
 
 
+## 정리
 
+NodeGraph 의 요소들은 Model-View-ViewModel 로 나뉘어 있습니다. 모든 Model 인스턴스는 NodeGraphManager 를 통해서 생성되며, 이 때 ViewModel 이 같이 생성됩니다. 그리고 ViewModel 에 의해 View 가 결정됩니다.
 
+Model 클래스는 ViewModel 의 타입을 지정할 수 있으며, 외형 정보는 애트리뷰트를 통해서 정적으로 결정되거나 NodeGraphManager 의 메서드를 호출함으로써 동적으로 결정될 수 있습니다.
 
-
-
-
-
-
+다음 글에서는 커스텀 ViewModel 을 지정해 스타일링( Styling )을 하는 방법과 Serialization/Deserialization 을 하는 방법에 대해서 소개하도록 하겠습니다.
