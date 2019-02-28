@@ -131,7 +131,7 @@ public class FlowChartAttribute : Attribute
 
 이제 실제로 노드를 생성해야 하는데요, 현재까지는 노드를 생성할 수 있는 UI 가 없기 때문에 ContextMenu 를 통해서 생성해 보도록 하겠습니다.
 
-먼저 ContextMenu 를 MainWindow 에 추가해 줍니다.
+먼저 ContextMenu 관련 이벤트 핸들러를 추가해 줍니다. NodeGraphManager 에는 4 종류의 이벤트가 있습니다; BuildFlowChartContextMenu, BuildNodeContextMenu, BuildFlowPortContextMenu, BuildPropertyPortContextMenu.
 
 <pre>
 "NodeGraphSamples/MainWindow.xaml.cs"
@@ -140,13 +140,15 @@ public class FlowChartAttribute : Attribute
 {
 	[ ... ]
 
-	ContextMenu = new ContextMenu();
-	ContextMenuOpening += MainWindow_ContextMenuOpening;
+	NodeGraphManager.BuildFlowChartContextMenu += NodeGraphManager_BuildFlowChartContextMenu;
+	NodeGraphManager.BuildNodeContextMenu += NodeGraphManager_BuildNodeContextMenu;
+	NodeGraphManager.BuildFlowPortContextMenu += NodeGraphManager_BuildFlowPortContextMenu;
+	NodeGraphManager.BuildPropertyPortContextMenu += NodeGraphManager_BuildPropertyPortContextMenu;
 
 	[ ... ]
 }</code></pre>
 
-그리고 나서 ContextMenuOpening 이벤트가 발생하면 아이템을 추가해 줍니다.
+그리고 나서 NodeGraphManager_BuildFlowChartContextMenu 이벤트가 발생하면 아이템을 추가해 줍니다.
 
 <pre>
 "NodeGraphSamples/MainWindow.xaml.cs"
@@ -162,12 +164,13 @@ public class FlowChartAttribute : Attribute
 
 private Point _ContextMenuLocation;
 
-private void MainWindow_ContextMenuOpening( object sender, ContextMenuEventArgs e )
+private bool NodeGraphManager_BuildFlowChartContextMenu( object sender, BuildContextMenuArgs args )
 {
-	FlowChartView flowChartView = FlowChartViewModel.View;
-	_ContextMenuLocation = Mouse.GetPosition( flowChartView );
+	ItemCollection items = args.ContextMenu.Items;
 
-	ContextMenu.Items.Clear();
+	_ContextMenuLocation = args.ModelSpaceMouseLocation;
+
+	items.Clear();
 
 	foreach( var nodeType in _NodeTypes )
 	{
@@ -179,10 +182,11 @@ private void MainWindow_ContextMenuOpening( object sender, ContextMenuEventArgs 
 
 		menuItem.Header = "Create " + NodeAttrs[ 0 ].Header;
 		menuItem.CommandParameter = nodeType;
-		menuItem.Click += FlowChartViewModel_ContextMenuItem_Click;
-		ContextMenu.Items.Add( menuItem );
-
+		menuItem.Click += FlowChart_ContextMenuItem_Click;
+		items.Add( menuItem );
 	}
+
+	return ( 0 < items.Count );
 }
 </code></pre>
 
@@ -204,11 +208,9 @@ private void MainWindow_ContextMenuOpening( object sender, ContextMenuEventArgs 
 
 	NodeGraph.View.FlowChartView flowChartView = FlowChartViewModel.View;
 
-	Point nodePos = flowChartView.ZoomAndPan.MatrixInv.Transform(
-		new Point( _ContextMenuLocation.X, _ContextMenuLocation.Y ) );
-
 	Node node = NodeGraphManager.CreateNode(
-		false, Guid.NewGuid(), FlowChartViewModel.Model, nodeType, nodePos.X, nodePos.Y, 0 );
+		false, Guid.NewGuid(), FlowChartViewModel.Model, nodeType,
+		_ContextMenuLocation.X, _ContextMenuLocation.Y, 0 );
 }</code></pre>
 
 앞에서 언급했듯이 모든 Model 인스턴스들은 NodeGraphManager 를 통해서 생성됩니다. 여기에서는 NodeGraphManager.CreateNode() 메서드를 호출합니다.
