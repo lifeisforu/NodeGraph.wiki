@@ -201,7 +201,7 @@ private bool NodeGraphManager_BuildFlowChartContextMenu( object sender, BuildCon
 <pre>
 "NodeGraphSamples/MainWindow.xaml.cs"
 
-<code>protected virtual void FlowChartViewModel_ContextMenuItem_Click( object sender, RoutedEventArgs e )
+<code>protected virtual void FlowChart_ContextMenuItem_Click( object sender, RoutedEventArgs e )
 {
 	MenuItem menuItem = sender as MenuItem;
 	Type nodeType = menuItem.CommandParameter as Type;
