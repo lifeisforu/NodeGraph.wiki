@@ -50,7 +50,7 @@ Ctrl + "A" : Select all nodes.
 
 ### Deletion
 
- "Delete" : Delete selected nodes.
+"Delete" : Delete selected nodes.
 
 ### Zoom & Pan
 
