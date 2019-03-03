@@ -38,7 +38,7 @@
 
 ![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/InstallNodeGraph.png)
 
-그러면 다음과 같은 팝업이 뜨면서 "Lifeis.NodeGraph" 와 "PropertyTools.Wpf" 를 설치한다는 안내가 나옵니다.
+그러면 다음과 같은 팝업이 뜨면서 "Lifeisforu.NodeGraph" 와 "PropertyTools.Wpf" 를 설치한다는 안내가 나옵니다.
 
 ![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/InstallNodeGraph2.png)
 
@@ -93,7 +93,7 @@ NodeGraph 는 MVVM( Model-View-ViewModel ) 패턴을 지원합니다.
 
 ## FlowChartView 생성
 
-FlowChartView 를 생성하는 것은 NodeGraph.dll 어셈블리를 프로젝트 참조에 포함시키는 것으로부터 시작됩니다.
+FlowChartView 를 생성하는 것은 NodeGraph.dll 어셈블리를 프로젝트 참조에 포함시키는 것으로부터 시작됩니다. 이미 Nuget Manager 를 통해 다운로드를 받았다면, 이 작업은 필요하지 않습니다( 주의 : PropertyTools.Wpf 를 추가하는 것을 잊지 마세요 ).
 
 ![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/NodeGraph_Reference.png)
 
