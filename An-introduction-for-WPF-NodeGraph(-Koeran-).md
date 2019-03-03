@@ -9,6 +9,23 @@
 * 플로우 포트는 노드간의 실행 흐름을 지정하기 위해서 사용됩니다. 서로 다른 방향을 가리키는 포트끼리만 연결될 수 있습니다. 예를 들어, 입력 포트는 출력 포트와 연결됩니다.
 * 프라퍼티 포트는 노드간의 데이터 전송을 지정하기 위해서 사용됩니다. 서로 다른 방향을 가리키는 포트끼리만 연결될 수 있습니다. 예를 들어, 입력 포트는 출력 포트와 연결됩니다.
 
+## Features
+
+다음과 같은 기능을 지원합니다.
+
+* FlowChart 생성/삭제.
+* Node 생성/삭제.
+* Node ViewModel 및 Style 지정.
+* NodeFlowPort 생성/삭제.
+* NodeFlowPort ViewModel 및 Style 지정.
+* NodePropertyPort 생성/삭제.
+* NodePropertyPort ViewModel 및 Style 지정.
+* Connector 생성/삭제
+* Connector ViewModel 및 Style 지정.
+* Zoom & Pan 지원.
+* 다양한 선택 모드 지원.
+* XML 형식의 세이브/로드 지원.
+
 ## Class Diagram
 
 NodeGraph 는 MVVM( Model-View-ViewModel ) 패턴을 지원합니다.
