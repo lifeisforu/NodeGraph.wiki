@@ -2,6 +2,8 @@
 
 이 라이브러리는 UE4 의 BlueprintEditor 에서 영감을 받아 만들어졌습니다.
 
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/NodeGraphCalculatorExample.png)
+
 아래 그림에서 보이는 것처럼 노드는 3 개의 부분으로 나뉩니다; 노드 자체, 플로우( flow ) 포트, 프라퍼티( property ) 포트입니다.
 
 ![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/NodeParts.png)
