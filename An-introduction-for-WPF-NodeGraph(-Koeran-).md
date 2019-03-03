@@ -20,6 +20,7 @@
 * NodeFlowPort ViewModel 및 Style 지정.
 * NodePropertyPort 생성/삭제.
 * NodePropertyPort ViewModel 및 Style 지정.
+* 기본형들에 대한 프라퍼티 에디터 지원( bool, byte, short, int, long, float, double, string, enum, Media.Color ).
 * Connector 생성/삭제
 * Connector ViewModel 및 Style 지정.
 * Zoom & Pan 지원.
