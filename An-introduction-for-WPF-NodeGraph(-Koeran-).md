@@ -256,9 +256,7 @@ public static Node CreateNode( bool isDeserializing, Guid guid, FlowChart flowCh
 <pre>
 "NodeGraphSample/Model/AutoOutputFlow"
 
-<code>[Node( "AutoOutputFlow", HeaderBackgroundColor = "Maroon", HeaderFontColor = "White" )]
-[NodeFlowPort( "Output", "", false )]
-[Node()]
+<code>[Node()]
 [NodeFlowPort( "Output", "", false )]
 public class AutoOutputFlow : Node
 {
@@ -490,7 +488,7 @@ PropertyPort 역시 동적으로 생성하는 것이 가능합니다. "Create Dy
 	public double Double;
 };
 
-[Node( "DynamicNodeProperty", HeaderBackgroundColor = "DarkBlue", HeaderFontColor = "White" )]
+[Node()]
 [NodeFlowPort( "Input", "", true )]
 [NodeFlowPort( "Output", "", false )]
 public class DynamicNodeProperty : Node
@@ -546,5 +544,3 @@ public static NodePropertyPort CreateNodePropertyPort( bool isDeserializing, Gui
 NodeGraph 의 요소들은 Model-View-ViewModel 로 나뉘어 있습니다. 모든 Model 인스턴스는 NodeGraphManager 를 통해서 생성되며, 이 때 ViewModel 이 같이 생성됩니다. 그리고 ViewModel 에 의해 View 가 결정됩니다.
 
 Model 클래스는 ViewModel 의 타입을 지정할 수 있으며, 외형 정보는 애트리뷰트를 통해서 정적으로 결정되거나 NodeGraphManager 의 메서드를 호출함으로써 동적으로 결정될 수 있습니다.
-
-다음 글에서는 커스텀 ViewModel 을 지정해 스타일링( Styling )을 하는 방법과 Serialization/Deserialization 을 하는 방법에 대해서 소개하도록 하겠습니다.
