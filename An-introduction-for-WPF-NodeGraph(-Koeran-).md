@@ -28,6 +28,24 @@
 * 히스토리 지원( undo/redo ).
 * XML 형식의 세이브/로드 지원.
 
+## Install
+
+먼저 프로젝트에서 마우스 오른쪽을 클릭해서 "Manage Nuget Packages..." 를 선택합니다.
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/ManageNodeGraph.png)
+
+그리고 나서 검색창에서 "nodegraph" 로 검색하고 "Install" 을 누릅니다.
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/InstallNodeGraph.png)
+
+그러면 다음과 같은 팝업이 뜨면서 "Lifeis.NodeGraph" 와 "PropertyTools.Wpf" 를 설치한다는 안내가 나옵니다.
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/InstallNodeGraph2.png)
+
+그러면 "References" 항목에 어셈블리들이 추가됩니다.
+
+![](https://github.com/lifeisforu/NodeGraph/raw/master/Documents/Images/InstallNodeGraph3.png)
+
 ## Controlling
 
 ### Connection
