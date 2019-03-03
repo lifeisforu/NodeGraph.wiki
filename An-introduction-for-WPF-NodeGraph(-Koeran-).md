@@ -25,7 +25,43 @@
 * Connector ViewModel 및 Style 지정.
 * Zoom & Pan 지원.
 * 다양한 선택 모드 지원.
+* 히스토리 지원( undo/redo ).
 * XML 형식의 세이브/로드 지원.
+
+## Controlling
+
+### Connection
+
+Drag-Drop between ports : Connects.
+Ctrl + Left on port : Disconnects.
+
+### Selection
+
+Left : Select node and deselect all.
+Ctrl + Left : XOR selection.
+Shift + Left : Additive selection.
+Alt + Left : Subtractive selection.
+
+Ctrl + Left Dragging : XOR selection.
+Shift + Left Dragging : Additive selection.
+Alt + Left Dragging: Subtractive selection.
+
+Ctrl + "A" : Select all nodes.
+
+### Deletion
+
+ "Delete" : Delete selected nodes.
+
+### Zoom & Pan
+
+"F" : Focus selected nodes.
+"A" : Focus all nodes.
+Right Dragging on flowchart : Panning.
+
+### History
+
+Ctrl + "Z" : Undo.
+Ctrl + "Y" : Redo.
 
 ## Class Diagram
 
