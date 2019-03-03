@@ -258,6 +258,8 @@ public static Node CreateNode( bool isDeserializing, Guid guid, FlowChart flowCh
 
 <code>[Node( "AutoOutputFlow", HeaderBackgroundColor = "Maroon", HeaderFontColor = "White" )]
 [NodeFlowPort( "Output", "", false )]
+[Node()]
+[NodeFlowPort( "Output", "", false )]
 public class AutoOutputFlow : Node
 {
 	#region Constructor
@@ -265,10 +267,10 @@ public class AutoOutputFlow : Node
 	/// <summary>
 	/// Never call this constructor directly. Use Node.Create() method.
 	/// </summary>
-	public AutoOutputFlow( Guid guid, FlowChart flowChart, bool allowCircular ) : 
-		base( guid, flowChart, allowCircular )
+	public AutoOutputFlow( Guid guid, FlowChart flowChart ) : base( guid, flowChart )
 	{
-		
+		Header = "AutoInOutFlow";
+		HeaderBackgroundColor = Brushes.Maroon;
 	}
 
 	#endregion // Constructor
@@ -276,7 +278,7 @@ public class AutoOutputFlow : Node
 
 엄청나게 단순합니다!!! 애트리뷰트 두 개와 생성자 하나로 구성되어 있습니다. 사용자가 해야 할 일은 클래스를 정의하는 것 뿐입니다.
 
-NodeAttribute 애트리뷰트에서는 헤더, 배경 색상, 폰트 색상등을 설정할 수 있으며, ViewModel 을 지정할 수도 있습니다.
+생성자에서는 헤더, 배경 색상, 폰트 색상등을 설정할 수 있으며, 애트리뷰트에서는 ViewModel 을 지정할 수도 있습니다.
 
 <pre>
 "NodeGraph/Model/NodeAttribute"
@@ -285,14 +287,9 @@ NodeAttribute 애트리뷰트에서는 헤더, 배경 색상, 폰트 색상등�
 public class NodeAttribute : Attribute
 {
 	public Type ViewModelType = typeof( NodeViewModel );
-	public string Header;
-	public string HeaderBackgroundColor = "Black";
-	public string HeaderFontColor = "White";
-	public bool AllowCircularConnection = false;
 
-	public NodeAttribute( string header )
+	public NodeAttribute()
 	{
-		Header = header;
 		if( !typeof( NodeViewModel ).IsAssignableFrom( ViewModelType ) )
 			throw new ArgumentException( "ViewModelType of NodeAttribute must be subclass of NodeViewModel" );
 	}
@@ -335,6 +332,8 @@ public class NodePortAttribute : Attribute
 	public bool IsInput = false;
 	public bool AllowMultipleInput = false;
 	public bool AllowMultipleOutput = false;
+	public bool IsPortEnabled = true;
+	public bool IsEnabled = true;
 
 	public NodePortAttribute( string displayName, bool isInput )
 	{
@@ -354,7 +353,7 @@ public class NodePortAttribute : Attribute
 <pre>
 "NodeGraphSamples/Model/AutoNodeProperty.cs"
 
-<code>[Node( "AutoNodeProperty", HeaderBackgroundColor = "DarkBlue", HeaderFontColor = "White" )]
+<code>[Node()]
 [NodeFlowPort( "Input", "", true )]
 [NodeFlowPort( "Output", "", false )]
 public class AutoNodeProperty : Node
@@ -389,7 +388,8 @@ public class AutoNodeProperty : Node
 	/// </summary>
 	public AutoNodeProperty( Guid guid, FlowChart flowChart, bool allowCircularConnection ) : base( guid, flowChart, allowCircularConnection )
 	{
-
+		Header = "AutoInOutFlow";
+		HeaderBackgroundColor = Brushes.DarkBlue;
 	}
 
 	#endregion // Constructor
